@@ -12,7 +12,14 @@ public enum DeviceStatus
 public abstract class NetworkNode
 {
     public string DeviceId { get; protected set; } = string.Empty;
-    public DateTime RegisteredAt { get; init; } = DateTime.UtcNow;
+    public DateTime RegisteredAt { get; init; }
+
+    protected NetworkNode(DateTime registeredAt)
+    {
+        RegisteredAt = registeredAt == default
+            ? DateTime.UtcNow
+            : DateTime.SpecifyKind(registeredAt, DateTimeKind.Utc);
+    }
 
     public abstract string DescribeStatus();
 }
@@ -59,6 +66,18 @@ public sealed class IoTDevice : NetworkNode
     public DateTime LastSeen { get; private set; }
 
     public IoTDevice(string deviceId, string name, string ipAddress, DeviceStatus status = DeviceStatus.Online)
+        : this(deviceId, name, ipAddress, status, DateTime.UtcNow, DateTime.UtcNow)
+    {
+    }
+
+    public IoTDevice(
+        string deviceId,
+        string name,
+        string ipAddress,
+        DeviceStatus status,
+        DateTime registeredAt,
+        DateTime lastSeen)
+        : base(registeredAt)
     {
         if (string.IsNullOrWhiteSpace(deviceId))
             throw new ArgumentException("Device ID cannot be empty.", nameof(deviceId));
@@ -67,7 +86,9 @@ public sealed class IoTDevice : NetworkNode
         Name = name;
         IpAddress = ipAddress;
         Status = status;
-        LastSeen = DateTime.UtcNow;
+        LastSeen = lastSeen == default
+            ? DateTime.UtcNow
+            : DateTime.SpecifyKind(lastSeen, DateTimeKind.Utc);
     }
 
     public void MarkSeen()
